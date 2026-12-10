@@ -1,5 +1,5 @@
 // Guarda la app para que abra sin conexión. Los datos van por Apps Script y no se cachean.
-const V = 'fin-v2';
+const V = 'fin-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))); self.clients.claim(); });

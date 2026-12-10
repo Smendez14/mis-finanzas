@@ -208,7 +208,7 @@ function drawForm(){
   $('whoLbl').textContent=t==='ingreso'?'¿De dónde vino?':'¿Quién pagó?';
   seg($('sWho'),t==='ingreso'?[['yo','Lo gané yo'],['padres','Me lo pasaron mis padres']]:[['yo','Yo'],['padres','Mis padres']],S.who,k=>{S.who=k;saveS();drawForm()});
   $('wCuenta').hidden=t==='gasto'&&S.who==='padres';
-  $('cuLbl').textContent=t==='ingreso'?'A qué cuenta entró':'Desde qué cuenta';
+  $('cuLbl').textContent=t==='ingreso'?'A qué cuenta entró':t==='gasto'?'Con qué pagaste':'Desde qué cuenta';
   const opts=C.cuentas.map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)} (${esc(c.moneda)})</option>`).join('');
   const kc=$('fCuenta').value,kd=$('fDest').value;$('fCuenta').innerHTML=opts;$('fDest').innerHTML=opts;
   if(kc&&ctaBy(kc))$('fCuenta').value=kc;else{const m=C.cuentas.find(c=>c.moneda===S.mon);if(m)$('fCuenta').value=m.id}
