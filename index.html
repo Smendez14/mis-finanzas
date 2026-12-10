@@ -135,8 +135,8 @@ nav a.on{color:var(--blue)}
   <div class="row2"><input id="nK" placeholder="Nueva categoría" aria-label="Nueva categoría"><button class="btn sec" id="nKS" type="button" style="margin:0">Agregar</button></div>
   <button class="btn" id="aSave" type="button">Guardar ajustes</button>
   <h2>Conexión con tu planilla</h2><div class="hint">Se completa sola si abriste el link de configuración. Tus datos viven en tu Google Sheet "Mis finanzas (datos de la app)".</div>
-  <label class="f" for="apiUrl">URL de la app web de Apps Script</label><input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec">
-  <label class="f" for="apiTok">Clave</label><input id="apiTok" type="password">
+  <label class="f" for="apiUrl">Link de configuración (celda A30 de la pestaña Resumen)</label><input id="apiUrl" placeholder="Pegá acá el link completo">
+  <label class="f" for="apiTok">Clave (no hace falta si pegaste el link)</label><input id="apiTok" type="password">
   <button class="btn sec" id="apiSave" type="button">Conectar</button>
 </section>
 </main>
@@ -161,7 +161,7 @@ function enqueue(op){Q.push(op);LS.set('fin.q',Q);persist();drawAll();sync()}
 let syncing=false,again=false;
 async function sync(){
   const st=$('stat');
-  if(!API){st.textContent='Sin conectar a tu planilla: se guarda solo en este celular. Configuralo en Ajustes.';return}
+  if(!API){st.textContent='Sin conectar a tu planilla: tocá acá para configurarlo.';st.onclick=()=>{location.hash='ajustes'};return}st.onclick=sync;
   if(syncing){again=true;return}syncing=true;
   try{
     if(Q.length){const ops=Q.slice();st.textContent='Sincronizando…';
@@ -321,7 +321,7 @@ drawAll();drawAj();
 
 /* conexión */
 $('apiUrl').value=API?API.url:'';$('apiTok').value=API?API.t:'';
-$('apiSave').onclick=()=>{const u=$('apiUrl').value.trim(),t=$('apiTok').value.trim();if(!u.startsWith('https://script.google.com/')||!t){toast('Pegá la URL de la app web y la clave');return}API={url:u,t};LS.set('fin.api',API);toast('Conectado. Sincronizando…');sync()};
+$('apiSave').onclick=()=>{let u=$('apiUrl').value.trim(),t=$('apiTok').value.trim();if(u.includes('#setup=')){const raw=decodeURIComponent(u.split('#setup=')[1]),i=raw.lastIndexOf('~');u=raw.slice(0,i);t=raw.slice(i+1)}if(!u.startsWith('https://script.google.com/')||!t){toast('Pegá la URL de la app web y la clave');return}API={url:u,t};LS.set('fin.api',API);toast('Conectado. Sincronizando…');sync()};
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 $('stat').onclick=sync;
 sync();

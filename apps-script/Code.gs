@@ -6,6 +6,8 @@
  * Y corré la función "configurar" una vez para obtener tu link de configuración.
  */
 const APP_URL = 'https://smendez14.github.io/mis-finanzas/';
+// URL de la implementación (Implementar > Administrar las implementaciones > URL de App web, termina en /exec)
+const WEB_URL = 'https://script.google.com/macros/s/AKfycbwmzOHDG9BEKhI3W3yQbmRxjQxXW682xaT41Mnmj5l0HQei9E2ueHm8BdRczlh6zIFKfg/exec';
 const COLS = {
   Movimientos: ['id','fecha','tipo','monto','moneda','fx','usd','cat','viaje','padres','cuenta','dest','montoDest','nota','ts'],
   Cartera: ['ticker','cantidad','precio','moneda','act']
@@ -26,12 +28,14 @@ function token_() {
 }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-/** Corré esta función una vez (botón Ejecutar) y abrí el link que aparece en el registro desde el celular. */
+/** Corré esta función una vez (botón Ejecutar). Deja el link de configuración en la pestaña Resumen (celda A30): abrilo desde el celular. */
 function configurar() {
-  const url = ScriptApp.getService().getUrl();
-  if (!url) { Logger.log('Primero implementá la app web (Implementar > Nueva implementación).'); return; }
+  const url = WEB_URL;
   const link = APP_URL + '#setup=' + encodeURIComponent(url) + '~' + token_();
-  Logger.log('Abrí este link en el celular (no lo compartas):\n' + link);
+  const s = sh_('Resumen');
+  s.getRange('A29').setValue('Link para conectar el celular (abrilo en Safari; no lo compartas):');
+  s.getRange('A30').setValue(link);
+  Logger.log('Listo: el link quedó en Resumen!A30');
 }
 
 function rows_(n) {
