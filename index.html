@@ -134,7 +134,10 @@ nav a.on{color:var(--blue)}
   <h2>Categorías de gasto</h2><div id="aCat"></div>
   <div class="row2"><input id="nK" placeholder="Nueva categoría" aria-label="Nueva categoría"><button class="btn sec" id="nKS" type="button" style="margin:0">Agregar</button></div>
   <button class="btn" id="aSave" type="button">Guardar ajustes</button>
-  <h2>Conexión con tu planilla</h2><div class="hint">Se completa sola si abriste el link de configuración. Tus datos viven en tu Google Sheet "Mis finanzas (datos de la app)".</div>
+  <h2>Copia de seguridad</h2><div class="hint" id="bkHint"></div>
+  <div class="row2"><button class="btn sec" id="bkExp" type="button" style="margin:0">Exportar copia</button><button class="btn sec" id="bkImpB" type="button" style="margin:0">Importar copia</button></div>
+  <input type="file" id="bkImp" accept="application/json,.json" hidden>
+  <h2>Conexión con una planilla (opcional)</h2><div class="hint">Sin planilla, la app guarda todo en este celular. Si tenés una planilla de Google con el script, pegá acá su link de configuración y tus datos se sincronizan con ella.</div>
   <label class="f" for="apiUrl">Link de configuración (celda A30 de la pestaña Resumen)</label><input id="apiUrl" placeholder="Pegá acá el link completo">
   <label class="f" for="apiTok">Clave (no hace falta si pegaste el link)</label><input id="apiTok" type="password">
   <button class="btn sec" id="apiSave" type="button">Conectar</button>
@@ -148,7 +151,7 @@ nav a.on{color:var(--blue)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MONS=['ARS','USD','EUR','BRL'];
-const DEF={fx:{ARS:1660,USD:1,EUR:0.86,BRL:5.4},cuentas:[{id:'efe-ars',nombre:'Efectivo pesos',moneda:'ARS',inicial:0},{id:'efe-usd',nombre:'Efectivo dólares',moneda:'USD',inicial:0}],viajes:['Buzios','Alicante'],cats:['Súper y comida','Salidas','Transporte','Alquiler y casa','Vuelos','Alojamiento','Facultad','Ropa','Salud','Suscripciones','Regalos','Otros'],catsIn:['Sueldo','Trabajo extra','Regalo','Inversiones','Otros']};
+const DEF={fx:{ARS:1660,USD:1,EUR:0.86,BRL:5.4},cuentas:[{id:'efe-ars',nombre:'Efectivo pesos',moneda:'ARS',inicial:0},{id:'efe-usd',nombre:'Efectivo dólares',moneda:'USD',inicial:0}],viajes:[],cats:['Súper y comida','Salidas','Transporte','Alquiler y casa','Vuelos','Alojamiento','Facultad','Ropa','Salud','Suscripciones','Regalos','Otros'],catsIn:['Sueldo','Trabajo extra','Regalo','Inversiones','Otros']};
 const TIPOS=[['gasto','Gasto'],['ingreso','Ingreso'],['transf','Transferencia'],['devol','Devolución a padres']];
 let C=structuredClone(DEF),M=[],P=[],editId=null,undo=null;
 /* almacenamiento local + sincronización con la planilla */
@@ -157,11 +160,11 @@ let API=LS.get('fin.api',null),Q=LS.get('fin.q',[]);
 {const d=LS.get('fin.data',null);if(d){M=d.M||[];P=d.P||[];if(d.C)C=Object.assign(structuredClone(DEF),d.C)}}
 if(location.hash.startsWith('#setup=')){const raw=decodeURIComponent(location.hash.slice(7)),i=raw.lastIndexOf('~');if(i>0){API={url:raw.slice(0,i),t:raw.slice(i+1)};LS.set('fin.api',API)}history.replaceState(null,'',location.pathname+'#anotar')}
 const persist=()=>LS.set('fin.data',{M,P,C});
-function enqueue(op){Q.push(op);LS.set('fin.q',Q);persist();drawAll();sync()}
+function enqueue(op){if(API){Q.push(op);LS.set('fin.q',Q)}persist();drawAll();sync()}
 let syncing=false,again=false;
 async function sync(){
   const st=$('stat');
-  if(!API){st.textContent='Sin conectar a tu planilla: tocá acá para configurarlo.';st.onclick=()=>{location.hash='ajustes'};return}st.onclick=sync;
+  if(!API){st.textContent=`${M.length} movimientos · guardados en este celular`;st.onclick=()=>{location.hash='ajustes'};return}st.onclick=sync;
   if(syncing){again=true;return}syncing=true;
   try{
     if(Q.length){const ops=Q.slice();st.textContent='Sincronizando…';
@@ -321,7 +324,19 @@ drawAll();drawAj();
 
 /* conexión */
 $('apiUrl').value=API?API.url:'';$('apiTok').value=API?API.t:'';
-$('apiSave').onclick=()=>{let u=$('apiUrl').value.trim(),t=$('apiTok').value.trim();if(u.includes('#setup=')){const raw=decodeURIComponent(u.split('#setup=')[1]),i=raw.lastIndexOf('~');u=raw.slice(0,i);t=raw.slice(i+1)}if(!u.startsWith('https://script.google.com/')||!t){toast('Pegá la URL de la app web y la clave');return}API={url:u,t};LS.set('fin.api',API);toast('Conectado. Sincronizando…');sync()};
+$('apiSave').onclick=()=>{let u=$('apiUrl').value.trim(),t=$('apiTok').value.trim();if(u.includes('#setup=')){const raw=decodeURIComponent(u.split('#setup=')[1]),i=raw.lastIndexOf('~');u=raw.slice(0,i);t=raw.slice(i+1)}if(!u.startsWith('https://script.google.com/')||!t){toast('Pegá la URL de la app web y la clave');return}const first=!API;API={url:u,t};LS.set('fin.api',API);if(first&&(M.length||P.length)){Q=[...M.map(o=>({op:'putMov',data:o})),...P.map(p=>({op:'putCart',data:p})),{op:'putCfg',data:C},...Q];LS.set('fin.q',Q)}$('bkHint').textContent='Tus datos están en tu planilla de Google. Igual podés bajar una copia.';toast('Conectado. Sincronizando…');sync()};
+/* copia de seguridad */
+$('bkHint').textContent=API?'Tus datos están en tu planilla de Google. Igual podés bajar una copia.':'Tus datos están solo en este celular: si borrás la app se pierden. Exportá una copia cada tanto (se guarda en Archivos o la mandás por WhatsApp/mail).';
+$('bkExp').onclick=async()=>{
+  const name='mis-finanzas-'+today()+'.json',blob=new Blob([JSON.stringify({app:'mis-finanzas',v:1,fecha:new Date().toISOString(),M,P,C})],{type:'application/json'});
+  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('bkImpB').onclick=()=>{if(API){toast('Con planilla conectada no hace falta importar');return}$('bkImp').click()};
+$('bkImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=='mis-finanzas'||!Array.isArray(d.M))throw 0;
+    if(M.length&&!confirm(`Esto reemplaza tus ${M.length} movimientos por los ${d.M.length} de la copia. ¿Seguir?`))return;
+    M=d.M;P=d.P||[];C=Object.assign(structuredClone(DEF),d.C||{});A=null;persist();drawAll();drawAj();sync();toast('Copia importada')}
+  catch(err){toast('Ese archivo no es una copia de Mis finanzas')}};
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 $('stat').onclick=sync;
 sync();
